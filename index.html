@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кухни мира — Админ-панель</title>
+<style>
+/* ===== БАЗА ===== */
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f5f6f8;color:#222}
+.screen{display:none}
+.screen.active{display:block}
+.card{background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.08);padding:24px}
+h1{margin:0 0 16px;font-size:22px}
+h2{margin:0 0 16px;font-size:18px}
+
+/* ===== ЛОГИН ===== */
+#login-screen{min-height:100vh;display:none;align-items:center;justify-content:center}
+#login-screen.active{display:flex}
+.login-card{width:340px;max-width:calc(100% - 32px)}
+.login-card h2{margin:0 0 20px;color:#c0392b}
+.hint{font-size:12px;color:#888;text-align:center;margin:16px 0 0}
+
+/* ===== ПОЛЯ ===== */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:4px;color:#444}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:6px;font:inherit;background:#fff;color:#222}
+input:focus,select:focus,textarea:focus{outline:2px solid #c0392b33;border-color:#c0392b}
+input.invalid,select.invalid,textarea.invalid{border-color:#c0392b;background:#fff5f5}
+.error{color:#c0392b;font-size:12px;min-height:14px;margin-top:3px}
+
+/* ===== КНОПКИ ===== */
+.btn{display:inline-block;padding:8px 14px;border-radius:6px;border:1px solid #ccc;background:#fff;color:#333;cursor:pointer;font-size:14px;text-decoration:none;transition:all .15s}
+.btn:hover{background:#f0f0f0}
+.btn.primary{background:#c0392b;color:#fff;border-color:#c0392b}
+.btn.primary:hover{background:#a93226}
+.btn.small{padding:5px 10px;font-size:12px}
+.btn.danger{color:#c0392b;border-color:#c0392b}
+.btn.danger:hover{background:#c0392b;color:#fff}
+
+/* ===== ТОПБАР ===== */
+.topbar{background:#c0392b;color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.topbar nav{display:flex;flex-wrap:wrap;gap:4px}
+.topbar nav a{color:#fff;text-decoration:none;padding:6px 12px;border-radius:4px;font-size:14px}
+.topbar nav a.active{background:rgba(255,255,255,.2);font-weight:600}
+.topbar .user{display:flex;align-items:center;gap:12px;font-size:13px}
+
+main{padding:24px;max-width:1200px;margin:0 auto}
+
+/* ===== ТАБЛИЦЫ ===== */
+table{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.06);border-radius:8px;overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eee;vertical-align:middle;font-size:14px}
+th{background:#f0f0f0;font-size:12px;text-transform:uppercase;color:#555;letter-spacing:.5px}
+tr.deleted{background:#fff5f5}
+tr.deleted td{color:#999}
+
+/* ===== ФИЛЬТРЫ ===== */
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:16px;background:#fff;padding:16px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.toolbar .field{margin:0;min-width:150px;flex:1}
+
+/* ===== ПАГИНАЦИЯ ===== */
+.pagination{display:flex;gap:6px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.pagination button{padding:6px 12px;border:1px solid #ccc;background:#fff;border-radius:4px;cursor:pointer;font:inherit}
+.pagination button.active{background:#c0392b;color:#fff;border-color:#c0392b}
+
+/* ===== МОДАЛКА ===== */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto}
+.modal.open{display:flex}
+.modal-body{position:relative;width:100%;max-width:760px}
+.modal-close{position:absolute;top:8px;right:12px;background:none;border:none;font-size:28px;color:#888;cursor:pointer;line-height:1}
+.modal-close:hover{color:#c0392b}
+
+/* ===== ПРЕВЬЮ ИЗОБРАЖЕНИЙ ===== */
+.image-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.image-thumb{position:relative;border:2px solid #ddd;border-radius:6px;overflow:hidden;background:#fafafa;padding:4px;cursor:pointer}
+.image-thumb img{display:block;width:120px;height:70px;object-fit:contain;background:#fff}
+.image-thumb.default{border-color:#27ae60}
+.image-thumb .badge{position:absolute;top:2px;left:2px;font-size:10px;background:#27ae60;color:#fff;padding:1px 5px;border-radius:3px;z-index:1}
+.image-thumb .rm{position:absolute;top:2px;right:2px;background:#c0392b;color:#fff;border:none;width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:12px;line-height:1;z-index:1}
+
+/* ===== ТЕГИ СТАТУСОВ ===== */
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;white-space:nowrap}
+.tag.easy{background:#d4f4dd;color:#1e7e34}
+.tag.medium{background:#fff3cd;color:#856404}
+.tag.hard{background:#f8d7da;color:#721c24}
+.tag.deleted{background:#ffe0e0;color:#c0392b}
+.tag.paid{background:#d4f4dd;color:#1e7e34}
+.tag.pending{background:#fff3cd;color:#856404}
+.tag.failed,.tag.expired{background:#f8d7da;color:#721c24}
+
+.empty{text-align:center;color:#888;padding:40px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>.field{flex:1;min-width:140px;margin:0}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.pagination button{cursor:pointer}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:#222;color:#fff;padding:10px 20px;border-radius:6px;transition:transform .25s;z-index:200;font-size:14px}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.error{background:#c0392b}
+.toast.success{background:#27ae60}
+
+/* ===== API-ЛОГ ===== */
+.api-log{background:#1e1e1e;color:#d4d4d4;font-family:'Courier New',monospace;font-size:12px;padding:16px;border-radius:8px;max-height:400px;overflow:auto;white-space:pre-wrap;margin-top:16px}
+</style>
+</head>
+<body>
+
+<!-- ЭКРАН ВХОДА -->
+<section id="login-screen" class="screen">
+  <form id="login-form" class="card login-card" novalidate>
+    <h2>Вход в админ-панель</h2>
+    <div class="field">
+      <label for="login-email">Email</label>
+      <input id="login-email" name="email" type="email" autocomplete="username">
+      <div class="error" data-err="email"></div>
+    </div>
+    <div class="field">
+      <label for="login-password">Пароль</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password">
+      <div class="error" data-err="password"></div>
+    </div>
+    <div class="error" id="login-common"></div>
+    <button type="submit" class="btn primary" style="width:100%">Войти</button>
+    <p class="hint">admin@champ2026 · champ2026</p>
+  </form>
+</section>
+
+<!-- ПРИЛОЖЕНИЕ -->
+<section id="app-screen" class="screen">
+  <header class="topbar">
+    <nav>
+      <a href="#" data-page="recipes" class="nav-link active">Рецепты</a>
+      <a href="#" data-page="categories" class="nav-link">Категории</a>
+      <a href="#" data-page="ingredients" class="nav-link">Ингредиенты</a>
+      <a href="#" data-page="orders" class="nav-link">Заказы</a>
+      <a href="#" data-page="api" class="nav-link">API-тест</a>
+    </nav>
+    <div class="user">
+      <span>Администратор</span>
+      <a href="#" id="logout" class="btn small">Выйти</a>
+    </div>
+  </header>
+  <main id="content"></main>
+</section>
+
+<!-- МОДАЛКА -->
+<div id="modal" class="modal">
+  <div class="modal-body card">
+    <button class="modal-close" id="modal-close" aria-label="Закрыть">×</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ============ 1. ХРАНИЛИЩЕ ============ */
+const DB_KEY = 'kuhni_mira_v3';
+const DEFAULT_DB = {
+  users: [{ id: 1, email: 'admin@champ2026', password: 'champ2026', fullname: 'Администратор', role: 'admin' }],
+  categories: [], ingredients: [], recipes: [], orders: [],
+  seq: { category: 1, ingredient: 1, recipe: 1, step: 1, order: 1, user: 2 }
+};
+function loadDB() {
+  try { const raw = localStorage.getItem(DB_KEY); return raw ? JSON.parse(raw) : structuredClone(DEFAULT_DB); }
+  catch { return structuredClone(DEFAULT_DB); }
+}
+function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+let DB = loadDB();
+if (!DB.users || !DB.users.length) DB = structuredClone(DEFAULT_DB);
+const nextId = k => DB.seq[k]++;
+
+/* ============ 2. УТИЛИТЫ ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function humanTime(min) {
+  min = Math.max(0, parseInt(min) || 0);
+  const h = Math.floor(min / 60), m = min % 60;
+  const p = (n, a, b, c) => {
+    const n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return a;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return b;
+    return c;
+  };
+  const parts = [];
+  if (h) parts.push(`${h} ${p(h, 'час', 'часа', 'часов')}`);
+  if (m) parts.push(`${m} ${p(m, 'минута', 'минуты', 'минут')}`);
+  return parts.join(' ') || '0 минут';
+}
+function difficultyTag(d) {
+  const c = { 'легко': 'easy', 'средне': 'medium', 'сложно': 'hard' }[d] || 'medium';
+  return `<span class="tag ${c}">${esc(d)}</span>`;
+}
+function toast(msg, type = '') {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function setErr(scope, name, msg) {
+  const err = scope.querySelector(`[data-err="${name}"]`);
+  if (err) err.textContent = msg;
+  const inp = scope.querySelector(`[name="${name}"]`);
+  if (inp) inp.classList.add('invalid');
+}
+
+/* ============ 3. АВТОРИЗАЦИЯ ============ */
+let currentUser = null;
+
+$('#login-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  $$('.error', f).forEach(el => el.textContent = '');
+  $$('input', f).forEach(el => el.classList.remove('invalid'));
+
+  const email = f.email.value.trim();
+  const pass = f.password.value;
+  let bad = false;
+  if (!email) { setErr(f, 'email', 'Введите email'); bad = true; }
+  if (!pass) { setErr(f, 'password', 'Введите пароль'); bad = true; }
+  if (bad) return;
+
+  const u = DB.users.find(x => x.email === email && x.password === pass && x.role === 'admin');
+  if (!u) { $('#login-common').textContent = 'Неверный email или пароль'; return; }
+  currentUser = u;
+  sessionStorage.setItem('admin', u.id);
+  enterApp();
+});
+
+$('#logout').addEventListener('click', e => {
+  e.preventDefault();
+  currentUser = null;
+  sessionStorage.removeItem('admin');
+  $('#app-screen').classList.remove('active');
+  $('#login-screen').classList.add('active');
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+  const id = sessionStorage.getItem('admin');
+  const u = id && DB.users.find(x => x.id === +id && x.role === 'admin');
+  if (u) { currentUser = u; enterApp(); }
+  else $('#login-screen').classList.add('active');
+});
+
+function enterApp() {
+  $('#login-screen').classList.remove('active');
+  $('#app-screen').classList.add('active');
+  renderPage('recipes');
+}
+
+/* ============ 4. НАВИГАЦИЯ ============ */
+$$('.nav-link').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault();
+  renderPage(a.dataset.page);
+}));
+function renderPage(page) {
+  $$('.nav-link').forEach(a => a.classList.toggle('active', a.dataset.page === page));
+  ({ recipes: renderRecipesPage, categories: renderCategoriesPage,
+     ingredients: renderIngredientsPage, orders: renderOrdersPage,
+     api: renderApiPage }[page] || renderRecipesPage)();
+}
+
+/* ============ 5. РЕЦЕПТЫ ============ */
+const RState = { page: 1, perPage: 5, difficulty: '', time: '', category: '', price: '', sort: 'newest_desc' };
+
+function renderRecipesPage() {
+  $('#content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap">
+      <h1>Рецепты</h1>
+      <button class="btn primary" id="add-recipe">+ Добавить рецепт</button>
+    </div>
+    <div class="toolbar">
+      <div class="field"><label>Сложность</label>
+        <select id="f-difficulty"><option value="">Все</option>
+          ${['легко','средне','сложно'].map(d => `<option ${RState.difficulty===d?'selected':''}>${d}</option>`).join('')}
+        </select></div>
+      <div class="field"><label>Время</label>
+        <select id="f-time">
+          <option value="">Любое</option>
+          <option value="lt15" ${RState.time==='lt15'?'selected':''}>до 15 минут</option>
+          <option value="60-120" ${RState.time==='60-120'?'selected':''}>60–120 минут</option>
+          <option value="gt120" ${RState.time==='gt120'?'selected':''}>свыше 120</option>
+        </select></div>
+      <div class="field"><label>Категория</label>
+        <select id="f-category"><option value="">Все</option>
+          ${DB.categories.map(c => `<option value="${c.id}" ${RState.category==c.id?'selected':''}>${esc(c.title)}</option>`).join('')}
+        </select></div>
+      <div class="field"><label>Стоимость</label>
+        <select id="f-price">
+          <option value="">Любая</option>
+          <option value="free" ${RState.price==='free'?'selected':''}>Бесплатные (0)</option>
+          <option value="paid" ${RState.price==='paid'?'selected':''}>Платные (&gt; 0)</option>
+        </select></div>
+      <div class="field"><label>Сортировка</label>
+        <select id="f-sort">
+          <option value="newest_desc" ${RState.sort==='newest_desc'?'selected':''}>По новизне 🔽</option>
+          <option value="newest_asc" ${RState.sort==='newest_asc'?'selected':''}>По новизне 🔼</option>
+          <option value="time_asc" ${RState.sort==='time_asc'?'selected':''}>По времени 🔼</option>
+          <option value="time_desc" ${RState.sort==='time_desc'?'selected':''}>По времени 🔽</option>
+        </select></div>
+    </div>
+    <div id="recipes-table"></div>
+    <div class="pagination" id="recipes-pagination"></div>
+  `;
+  const bind = (id, key) => $(id).onchange = e => { RState[key] = e.target.value; RState.page = 1; renderRecipeTable(); };
+  bind('#f-difficulty', 'difficulty');
+  bind('#f-time', 'time');
+  bind('#f-category', 'category');
+  bind('#f-price', 'price');
+  bind('#f-sort', 'sort');
+  $('#add-recipe').onclick = () => openRecipeForm();
+  renderRecipeTable();
+}
+
+function filteredRecipes() {
+  let list = DB.recipes.slice();
+  if (RState.difficulty) list = list.filter(r => r.difficulty === RState.difficulty);
+  if (RState.time === 'lt15')   list = list.filter(r => r.cookTime < 15);
+  if (RState.time === '60-120') list = list.filter(r => r.cookTime >= 60 && r.cookTime <= 120);
+  if (RState.time === 'gt120')  list = list.filter(r => r.cookTime > 120);
+  if (RState.category) list = list.filter(r => r.categoryId === +RState.category);
+  if (RState.price === 'free') list = list.filter(r => !r.price);
+  if (RState.price === 'paid') list = list.filter(r => r.price > 0);
+  const s = RState.sort;
+  list.sort((a, b) => ({ newest_desc: b.id - a.id, newest_asc: a.id - b.id,
+    time_asc: a.cookTime - b.cookTime, time_desc: b.cookTime - a.cookTime }[s] || 0));
+  return list;
+}
+
+function renderRecipeTable() {
+  const list = filteredRecipes();
+  const total = Math.max(1, Math.ceil(list.length / RState.perPage));
+  if (RState.page > total) RState.page = total;
+  const page = list.slice((RState.page - 1) * RState.perPage, RState.page * RState.perPage);
+
+  const wrap = $('#recipes-table');
+  wrap.innerHTML = !page.length
+    ? `<div class="card empty">Рецептов нет</div>`
+    : `<table><thead><tr>
+        <th>Фото</th><th>Название</th><th>Время</th><th>Сложность</th>
+        <th>Категория</th><th>Цена</th><th>Действия</th>
+      </tr></thead><tbody>
+      ${page.map(r => {
+        const cat = DB.categories.find(c => c.id === r.categoryId);
+        const img = r.images?.[r.defaultIndex] || r.images?.[0];
+        return `<tr class="${r.deleted ? 'deleted' : ''}">
+          <td>${img ? `<img src="${img.thumb}" style="width:90px;height:52px;object-fit:contain;background:#fff;border:1px solid #eee" alt="">` : '—'}</td>
+          <td>${esc(r.title)} ${r.deleted ? '<span class="tag deleted">удалён</span>' : ''}</td>
+          <td>${humanTime(r.cookTime)}</td>
+          <td>${difficultyTag(r.difficulty)}</td>
+          <td>${esc(cat?.title ?? '—')}</td>
+          <td>${r.price ? (+r.price).toFixed(2) : '—'}</td>
+          <td class="actions">
+            <button class="btn small" data-view="${r.id}">Просмотр</button>
+            <button class="btn small" data-edit="${r.id}">Ред.</button>
+            ${r.deleted
+              ? `<button class="btn small" data-restore="${r.id}">Восст.</button>
+                 <button class="btn small danger" data-harddel="${r.id}">Удалить</button>`
+              : `<button class="btn small danger" data-softdel="${r.id}">Удалить</button>`}
+          </td>
+        </tr>`;
+      }).join('')}
+      </tbody></table>`;
+
+  $$('[data-view]', wrap).forEach(b => b.onclick = () => viewRecipe(+b.dataset.view));
+  $$('[data-edit]', wrap).forEach(b => b.onclick = () => openRecipeForm(+b.dataset.edit));
+  $$('[data-softdel]', wrap).forEach(b => b.onclick = () => {
+    if (!confirm('Пометить на удаление?')) return;
+    DB.recipes.find(r => r.id === +b.dataset.softdel).deleted = true;
+    saveDB(); renderRecipeTable();
+  });
+  $$('[data-restore]', wrap).forEach(b => b.onclick = () => {
+    DB.recipes.find(r => r.id === +b.dataset.restore).deleted = false;
+    saveDB(); renderRecipeTable();
+  });
+  $$('[data-harddel]', wrap).forEach(b => b.onclick = () => {
+    if (!confirm('Удалить окончательно?')) return;
+    const id = +b.dataset.harddel;
+    DB.recipes = DB.recipes.filter(r => r.id !== id);
+    saveDB(); renderRecipeTable();
+  });
+
+  const pag = $('#recipes-pagination');
+  pag.innerHTML = '';
+  for (let i = 1; i <= total; i++) {
+    const btn = document.createElement('button');
+    btn.textContent = i;
+    if (i === RState.page) btn.classList.add('active');
+    btn.onclick = () => { RState.page = i; renderRecipeTable(); };
+    pag.appendChild(btn);
+  }
+}
+
+/* ============ 6. ФОРМА РЕЦЕПТА ============ */
+let formImages = [];
+let formDefaultIdx = 0;
+
+function openRecipeForm(id = null) {
+  const r = id ? DB.recipes.find(x => x.id === id) : null;
+  const isEdit = !!r;
+  formImages = r ? [...(r.images || [])] : [];
+  formDefaultIdx = r ? (r.defaultIndex ?? 0) : 0;
+
+  if (!DB.categories.length) {
+    return openModal(`<h2>Рецепт</h2><p>Сначала создайте категорию.</p>
+      <button class="btn" onclick="closeModal()">Ок</button>`);
+  }
+
+  openModal(`
+    <h2>${isEdit ? 'Редактирование' : 'Создание'} рецепта</h2>
+    <form id="recipe-form" novalidate>
+      <div class="field"><label>Название (макс. 20)</label>
+        <input name="title" maxlength="20" value="${esc(r?.title ?? '')}"><div class="error" data-err="title"></div></div>
+      <div class="field"><label>Описание (50–250)</label>
+        <textarea name="description" rows="3" maxlength="250">${esc(r?.description ?? '')}</textarea><div class="error" data-err="description"></div></div>
+      <div class="row">
+        <div class="field"><label>Время (мин)</label>
+          <input name="cookTime" type="number" min="1" value="${r?.cookTime ?? ''}"><div class="error" data-err="cookTime"></div></div>
+        <div class="field"><label>Сложность</label>
+          <select name="difficulty"><option value="">—</option>
+            ${['легко','средне','сложно'].map(d => `<option ${r?.difficulty===d?'selected':''}>${d}</option>`).join('')}
+          </select><div class="error" data-err="difficulty"></div></div>
+        <div class="field"><label>Цена (0 или &gt;100)</label>
+          <input name="price" type="number" step="0.01" min="0" value="${r?.price ?? 0}"><div class="error" data-err="price"></div></div>
+      </div>
+      <div class="field"><label>Категория</label>
+        <select name="categoryId"><option value="">—</option>
+          ${DB.categories.map(c => `<option value="${c.id}" ${r?.categoryId===c.id?'selected':''}>${esc(c.title)}</option>`).join('')}
+        </select><div class="error" data-err="categoryId"></div></div>
+      <div class="field">
+        <label>Фото (1–5, ≤2 Мб, ≥500px, jpg/png/webp). Клик — сделать основным.</label>
+        <input type="file" id="recipe-images" accept="image/jpeg,image/png,image/webp" multiple>
+        <div class="error" data-err="images"></div>
+        <div class="image-grid" id="images-grid"></div>
+      </div>
+      <div class="field"><label>Ингредиенты (мин. 1)</label>
+        <div id="ing-rows"></div>
+        <button type="button" class="btn small" id="add-ing-row" style="margin-top:6px">+ Ингредиент</button>
+        <div class="error" data-err="ingredients"></div></div>
+      <div class="field"><label>Шаги (мин. 1)</label>
+        <div id="step-rows"></div>
+        <button type="button" class="btn small" id="add-step-row" style="margin-top:6px">+ Шаг</button>
+        <div class="error" data-err="steps"></div></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+        <button type="button" class="btn" onclick="closeModal()">Отмена</button>
+        <button type="submit" class="btn primary">Сохранить</button>
+      </div>
+    </form>
+  `);
+
+  renderImagesGrid();
+  renderIngRows(r?.ingredients ?? []);
+  renderStepRows(r?.steps ?? []);
+
+  $('#recipe-images').onchange = async e => {
+    const files = [...e.target.files]; e.target.value = '';
+    const free = 5 - formImages.length;
+    for (const f of files.slice(0, free)) {
+      const err = await validateImg(f, 2, 500);
+      if (err) { toast(`${f.name}: ${err}`, 'error'); continue; }
+      formImages.push(await processImage(f, $('#recipe-form [name="title"]').value));
+    }
+    if (files.length > free) toast(`Добавлено ${free} (макс. 5)`, 'error');
+    renderImagesGrid();
+  };
+  $('#add-ing-row').onclick = () => { const rows = collectIngRows(); rows.push({ id: '', amount: '' }); renderIngRows(rows); };
+  $('#add-step-row').onclick = () => { const rows = collectStepRows(); rows.push({ title: '', description: '', image: null }); renderStepRows(rows); };
+  $('#recipe-form').onsubmit = e => { e.preventDefault(); saveRecipeForm(r?.id ?? null); };
+}
+
+function validateImg(file, maxMb, minSide) {
+  return new Promise(res => {
+    if (file.size > maxMb * 1024 * 1024) return res(`размер больше ${maxMb} Мб`);
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) return res('формат не поддерживается');
+    const img = new Image();
+    img.onload = () => res(img.width < minSide || img.height < minSide ? `минимум ${minSide}px по стороне` : null);
+    img.onerror = () => res('не изображение');
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function processImage(file, title) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const w = img.width, h = img.height;
+      const o = document.createElement('canvas');
+      o.width = w; o.height = h;
+      const oc = o.getContext('2d');
+      oc.drawImage(img, 0, 0);
+      const fs = Math.max(14, Math.floor(w / 35));
+      oc.font = `bold ${fs}px Arial`;
+      oc.textAlign = 'right'; oc.textBaseline = 'bottom';
+      oc.lineWidth = Math.max(2, fs / 8);
+      oc.strokeStyle = 'rgba(0,0,0,.55)'; oc.fillStyle = 'rgba(255,255,255,.9)';
+      oc.strokeText(title || 'Рецепт', w - 12, h - 12);
+      oc.fillText(title || 'Рецепт', w - 12, h - 12);
+
+      const TW = 350, TH = 200;
+      const k = Math.min(TW / w, TH / h);
+      const nw = w * k, nh = h * k;
+      const t = document.createElement('canvas');
+      t.width = TW; t.height = TH;
+      const tc = t.getContext('2d');
+      tc.fillStyle = '#fff'; tc.fillRect(0, 0, TW, TH);
+      tc.drawImage(img, (TW - nw) / 2, (TH - nh) / 2, nw, nh);
+
+      res({ original: o.toDataURL('image/jpeg', 0.92), thumb: t.toDataURL('image/webp', 0.9) });
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function renderImagesGrid() {
+  const grid = $('#images-grid');
+  grid.innerHTML = formImages.map((img, i) => `
+    <div class="image-thumb ${i === formDefaultIdx ? 'default' : ''}" data-i="${i}">
+      ${i === formDefaultIdx ? '<span class="badge">основное</span>' : ''}
+      <button type="button" class="rm" data-rm="${i}">×</button>
+      <img src="${img.thumb}">
+    </div>`).join('');
+  $$('.image-thumb', grid).forEach(el => el.onclick = e => {
+    if (e.target.classList.contains('rm')) return;
+    formDefaultIdx = +el.dataset.i;
+    renderImagesGrid();
+  });
+  $$('[data-rm]', grid).forEach(b => b.onclick = e => {
+    e.stopPropagation();
+    formImages.splice(+b.dataset.rm, 1);
+    if (formDefaultIdx >= formImages.length) formDefaultIdx = 0;
+    renderImagesGrid();
+  });
+}
+
+function renderIngRows(rows) {
+  $('#ing-rows').innerHTML = rows.map((row, i) => `
+    <div class="row" data-ing-row="${i}" style="margin-bottom:6px">
+      <select data-ing-id style="flex:1">
+        <option value="">Ингредиент</option>
+        ${DB.ingredients.map(x => `<option value="${x.id}" ${row.id===x.id?'selected':''}>${esc(x.title)} (${esc(x.unit)})</option>`).join('')}
+      </select>
+      <input data-ing-amount placeholder="Количество" value="${esc(row.amount ?? '')}" style="max-width:160px">
+      <button type="button" class="btn small danger" data-ing-rm="${i}" style="align-self:center">×</button>
+    </div>`).join('');
+  $$('[data-ing-rm]').forEach(b => b.onclick = () => {
+    const rows = collectIngRows(); rows.splice(+b.dataset.ingRm, 1); renderIngRows(rows);
+  });
+}
+function collectIngRows() {
+  return $$('[data-ing-row]').map(r => ({
+    id: +r.querySelector('[data-ing-id]').value || null,
+    amount: r.querySelector('[data-ing-amount]').value.trim()
+  }));
+}
+
+function renderStepRows(rows) {
+  $('#step-rows').innerHTML = rows.map((s, i) => `
+    <div class="card" style="padding:12px;margin-bottom:8px" data-step-row="${i}">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <strong>Шаг ${i + 1}</strong>
+        <button type="button" class="btn small danger" data-step-rm="${i}">×</button>
+      </div>
+      <input data-step-title placeholder="Название (макс. 40)" maxlength="40" value="${esc(s.title ?? '')}" style="margin-bottom:6px">
+      <textarea data-step-desc placeholder="Описание (макс. 255)" maxlength="255" rows="2" style="margin-bottom:6px">${esc(s.description ?? '')}</textarea>
+      <input type="file" data-step-file accept="image/jpeg,image/png,image/webp">
+      ${s.image ? `<img src="${s.image}" style="width:120px;height:70px;object-fit:contain;background:#fff;border:1px solid #eee;margin-top:6px">` : ''}
+    </div>`).join('');
+  $$('[data-step-rm]').forEach(b => b.onclick = () => {
+    const rows = collectStepRows(); rows.splice(+b.dataset.stepRm, 1); renderStepRows(rows);
+  });
+  $$('[data-step-file]').forEach(inp => inp.onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const err = await validateImg(f, 2, 1);
+    if (err) { toast(err, 'error'); return; }
+    const idx = +inp.closest('[data-step-row]').dataset.stepRow;
+    const rows = collectStepRows();
+    rows[idx].image = await fileToDataUrl(f);
+    renderStepRows(rows);
+  });
+}
+function collectStepRows() {
+  return $$('[data-step-row]').map(r => ({
+    title: r.querySelector('[data-step-title]').value,
+    description: r.querySelector('[data-step-desc]').value,
+    image: r.querySelector('img')?.src || null
+  }));
+}
+function fileToDataUrl(file) {
+  return new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(file); });
+}
+
+function saveRecipeForm(editId) {
+  const form = $('#recipe-form');
+  $$('.error', form).forEach(el => el.textContent = '');
+  $$('input,select,textarea', form).forEach(el => el.classList.remove('invalid'));
+  let bad = false;
+
+  const title = form.title.value.trim();
+  const description = form.description.value.trim();
+  const cookTime = parseInt(form.cookTime.value);
+  const difficulty = form.difficulty.value;
+  const price = parseFloat(form.price.value) || 0;
+  const categoryId = +form.categoryId.value;
+  const ingredients = collectIngRows().filter(x => x.id);
+  const steps = collectStepRows();
+
+  if (!title) { setErr(form, 'title', 'Обязательное'); bad = true; }
+  else if (title.length > 20) { setErr(form, 'title', 'Макс. 20'); bad = true; }
+  if (!description) { setErr(form, 'description', 'Обязательное'); bad = true; }
+  else if (description.length < 50 || description.length > 250) { setErr(form, 'description', '50–250'); bad = true; }
+  if (!cookTime || cookTime < 1) { setErr(form, 'cookTime', 'Число > 0'); bad = true; }
+  if (!difficulty) { setErr(form, 'difficulty', 'Выберите'); bad = true; }
+  if (!categoryId) { setErr(form, 'categoryId', 'Выберите'); bad = true; }
+  if (price !== 0 && price <= 100) { setErr(form, 'price', '0 или >100'); bad = true; }
+  if (!formImages.length) { setErr(form, 'images', 'Нужно фото'); bad = true; }
+  else if (formImages.length > 5) { setErr(form, 'images', 'Макс. 5'); bad = true; }
+  if (!ingredients.length) { setErr(form, 'ingredients', 'Мин. 1'); bad = true; }
+  if (!steps.length || steps.some(s => !s.title.trim() || !s.description.trim())) { setErr(form, 'steps', 'Заполните все шаги'); bad = true; }
+  if (bad) return;
+
+  const payload = {
+    title, description, cookTime, difficulty, price, categoryId, ingredients,
+    steps: steps.map((s, i) => ({ ...s, id: s.id || nextId('step'), order: i + 1 })),
+    images: formImages, defaultIndex: Math.min(formDefaultIdx, formImages.length - 1)
+  };
+
+  if (editId) Object.assign(DB.recipes.find(r => r.id === editId), payload);
+  else DB.recipes.push({ id: nextId('recipe'), deleted: false, ...payload });
+
+  saveDB(); closeModal(); renderRecipeTable(); toast('Сохранено', 'success');
+}
+
+function viewRecipe(id) {
+  const r = DB.recipes.find(x => x.id === id);
+  const cat = DB.categories.find(c => c.id === r.categoryId);
+  openModal(`
+    <h2>${esc(r.title)} ${r.deleted ? '<span class="tag deleted">удалён</span>' : ''}</h2>
+    <p><strong>Время:</strong> ${humanTime(r.cookTime)} · <strong>Сложность:</strong> ${difficultyTag(r.difficulty)} · <strong>Категория:</strong> ${esc(cat?.title ?? '—')}</p>
+    <p><strong>Цена:</strong> ${r.price ? (+r.price).toFixed(2) : 'бесплатно'}</p>
+    <p>${esc(r.description)}</p>
+    <div class="image-grid">${(r.images || []).map((i, idx) => `<div class="image-thumb ${idx === r.defaultIndex ? 'default' : ''}"><img src="${i.thumb}"></div>`).join('')}</div>
+    <h3>Ингредиенты</h3>
+    <ul>${(r.ingredients || []).map(i => {
+      const x = DB.ingredients.find(g => g.id === i.id);
+      return `<li>${esc(x?.title)}${i.amount ? ' — ' + esc(i.amount) : ''} ${esc(x?.unit ?? '')}</li>`;
+    }).join('')}</ul>
+    <h3>Шаги</h3>
+    <ol>${(r.steps || []).map(s => `<li><strong>${esc(s.title)}</strong><br>${esc(s.description)}</li>`).join('')}</ol>
+    <div style="text-align:right;margin-top:12px"><button class="btn" onclick="closeModal()">Закрыть</button></div>
+  `);
+}
+
+/* ============ 7. КАТЕГОРИИ ============ */
+function renderCategoriesPage() {
+  $('#content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h1>Категории</h1><button class="btn primary" id="add-cat">+ Добавить</button>
+    </div>
+    <table><thead><tr><th>ID</th><th>Название</th><th>Рецептов</th><th>Действия</th></tr></thead>
+    <tbody>${DB.categories.map(c => {
+      const n = DB.recipes.filter(r => r.categoryId === c.id).length;
+      return `<tr><td>${c.id}</td><td>${esc(c.title)}</td><td>${n}</td>
+        <td class="actions">
+          <button class="btn small" data-edit-cat="${c.id}">Ред.</button>
+          <button class="btn small danger" data-del-cat="${c.id}">Удалить</button>
+        </td></tr>`;
+    }).join('') || '<tr><td colspan="4" class="empty">Пусто</td></tr>'}</tbody></table>`;
+  $('#add-cat').onclick = () => openCategoryForm();
+  $$('[data-edit-cat]').forEach(b => b.onclick = () => openCategoryForm(+b.dataset.editCat));
+  $$('[data-del-cat]').forEach(b => b.onclick = () => {
+    const id = +b.dataset.delCat;
+    if (DB.recipes.some(r => r.categoryId === id)) return toast('Нельзя: есть рецепты', 'error');
+    if (!confirm('Удалить?')) return;
+    DB.categories = DB.categories.filter(c => c.id !== id);
+    saveDB(); renderCategoriesPage();
+  });
+}
+function openCategoryForm(id = null) {
+  const cat = id && DB.categories.find(c => c.id === id);
+  openModal(`<h2>${cat ? 'Ред.' : 'Создание'}</h2>
+    <form id="cat-form" novalidate>
+      <div class="field"><label>Название (макс. 40)</label>
+        <input name="title" maxlength="40" value="${esc(cat?.title ?? '')}"><div class="error" data-err="title"></div></div>
+      <div style="text-align:right"><button type="button" class="btn" onclick="closeModal()">Отмена</button>
+        <button class="btn primary">Сохранить</button></div></form>`);
+  $('#cat-form').onsubmit = e => {
+    e.preventDefault();
+    const f = e.target;
+    f.querySelector('[data-err="title"]').textContent = '';
+    f.title.classList.remove('invalid');
+    const t = f.title.value.trim();
+    if (!t) return setErr(f, 'title', 'Введите');
+    if (DB.categories.some(c => c.title.toLowerCase() === t.toLowerCase() && c.id !== id))
+      return setErr(f, 'title', 'Уже есть');
+    if (cat) cat.title = t; else DB.categories.push({ id: nextId('category'), title: t });
+    saveDB(); closeModal(); renderCategoriesPage();
+  };
+}
+
+/* ============ 8. ИНГРЕДИЕНТЫ ============ */
+function renderIngredientsPage() {
+  $('#content').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h1>Ингредиенты</h1><button class="btn primary" id="add-ing">+ Добавить</button>
+    </div>
+    <table><thead><tr><th>ID</th><th>Название</th><th>Ед. изм.</th><th>Действия</th></tr></thead>
+    <tbody>${DB.ingredients.map(i => `<tr><td>${i.id}</td><td>${esc(i.title)}</td><td>${esc(i.unit)}</td>
+      <td class="actions"><button class="btn small" data-edit-ing="${i.id}">Ред.</button>
+        <button class="btn small danger" data-del-ing="${i.id}">Удалить</button></td></tr>`).join('') || '<tr><td colspan="4" class="empty">Пусто</td></tr>'}</tbody></table>`;
+  $('#add-ing').onclick = () => openIngredientForm();
+  $$('[data-edit-ing]').forEach(b => b.onclick = () => openIngredientForm(+b.dataset.editIng));
+  $$('[data-del-ing]').forEach(b => b.onclick = () => {
+    if (!confirm('Удалить?')) return;
+    DB.ingredients = DB.ingredients.filter(i => i.id !== +b.dataset.delIng);
+    saveDB(); renderIngredientsPage();
+  });
+}
+function openIngredientForm(id = null) {
+  const ing = id && DB.ingredients.find(i => i.id === id);
+  openModal(`<h2>${ing ? 'Ред.' : 'Создание'}</h2>
+    <form id="ing-form" novalidate>
+      <div class="field"><label>Название (макс. 20)</label>
+        <input name="title" maxlength="20" value="${esc(ing?.title ?? '')}"><div class="error" data-err="title"></div></div>
+      <div class="field"><label>Единица измерения</label>
+        <select name="unit"><option value="">—</option>
+          ${['шт','л','кг','мг','ст.л.'].map(u => `<option ${ing?.unit===u?'selected':''}>${u}</option>`).join('')}
+        </select><div class="error" data-err="unit"></div></div>
+      <div style="text-align:right"><button type="button" class="btn" onclick="closeModal()">Отмена</button>
+        <button class="btn primary">Сохранить</button></div></form>`);
+  $('#ing-form').onsubmit = e => {
+    e.preventDefault();
+    const f = e.target;
+    $$('.error', f).forEach(x => x.textContent = '');
+    $$('input,select', f).forEach(x => x.classList.remove('invalid'));
+    const t = f.title.value.trim(), u = f.unit.value;
+    let bad = false;
+    if (!t) { setErr(f, 'title', 'Введите'); bad = true; }
+    else if (DB.ingredients.some(i => i.title.toLowerCase() === t.toLowerCase() && i.id !== id)) {
+      setErr(f, 'title', 'Уже есть'); bad = true;
+    }
+    if (!u) { setErr(f, 'unit', 'Выберите'); bad = true; }
+    if (bad) return;
+    if (ing) { ing.title = t; ing.unit = u; }
+    else DB.ingredients.push({ id: nextId('ingredient'), title: t, unit: u });
+    saveDB(); closeModal(); renderIngredientsPage();
+  };
+}
+
+/* ============ 9. ЗАКАЗЫ ============ */
+const OState = { page: 1, perPage: 5 };
+function renderOrdersPage() {
+  const total = Math.max(1, Math.ceil(DB.orders.length / OState.perPage));
+  if (OState.page > total) OState.page = total;
+  const page = DB.orders.slice((OState.page - 1) * OState.perPage, OState.page * OState.perPage);
+  $('#content').innerHTML = `
+    <h1>Заказы</h1>
+    <table><thead><tr><th>ID</th><th>Клиент</th><th>Рецепты</th><th>Сумма</th><th>Статус</th><th>Действия</th></tr></thead>
+    <tbody>${page.map(o => {
+      const st = { 'оплачено': 'paid', 'не оплачено': 'pending', 'ошибка оплаты': 'failed', 'истекло время': 'expired' }[o.status] || 'pending';
+      const canDel = ['ошибка оплаты', 'истекло время'].includes(o.status);
+      return `<tr><td>${o.id}</td>
+        <td>${esc(o.userEmail)}<br><small style="color:#888">${esc(o.userFullname)}</small></td>
+        <td>${o.items.map(i => `${esc(i.title)} — ${(+i.price).toFixed(2)}`).join('<br>')}</td>
+        <td>${(+o.total).toFixed(2)}</td>
+        <td><span class="tag ${st}">${esc(o.status)}</span></td>
+        <td>${canDel ? `<button class="btn small danger" data-del-order="${o.id}">Удалить</button>` : '—'}</td></tr>`;
+    }).join('') || '<tr><td colspan="6" class="empty">Заказов нет</td></tr>'}</tbody></table>
+    <div class="pagination" id="orders-pagination"></div>`;
+  $$('[data-del-order]').forEach(b => b.onclick = () => {
+    if (!confirm('Удалить?')) return;
+    DB.orders = DB.orders.filter(o => o.id !== +b.dataset.delOrder);
+    saveDB(); renderOrdersPage();
+  });
+  const pag = $('#orders-pagination');
+  for (let i = 1; i <= total; i++) {
+    const btn = document.createElement('button');
+    btn.textContent = i;
+    if (i === OState.page) btn.classList.add('active');
+    btn.onclick = () => { OState.page = i; renderOrdersPage(); };
+    pag.appendChild(btn);
+  }
+}
+
+/* ============ 10. API-ТЕСТ ============ */
+function renderApiPage() {
+  $('#content').innerHTML = `
+    <h1>API-тест (демо)</h1>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" data-api="GET /recepts">GET /recepts</button>
+      <button class="btn" data-api="GET /recepts/1">GET /recepts/1</button>
+      <button class="btn" data-api="POST /favorites">POST /favorites</button>
+      <button class="btn" data-api="GET /favorites">GET /favorites</button>
+      <button class="btn" data-api="POST /purchases">POST /purchases</button>
+      <button class="btn" data-api="GET /purchases">GET /purchases</button>
+      <button class="btn" data-api="GET /purchases/1/progress">progress</button>
+      <button class="btn" data-api="POST /webhook">POST /webhook</button>
+    </div>
+    <div class="api-log" id="api-log">— нажмите кнопку —</div>`;
+  $$('[data-api]').forEach(b => b.onclick = () => {
+    $('#api-log').textContent = `▶ ${b.dataset.api}\n\n` + JSON.stringify(fakeApi(b.dataset.api), null, 2);
+  });
+}
+function fakeApi(route) {
+  const live = DB.recipes.filter(r => !r.deleted);
+  switch (route) {
+    case 'GET /recepts': return { current_page: 1, data: live.slice(0, 5).map(r => ({
+        id: r.id, title: r.title, description: r.description, cooking_time: r.cookTime,
+        difficulty: r.difficulty, price: +r.price,
+        category: { id: r.categoryId, name: DB.categories.find(c => c.id === r.categoryId)?.title || '' },
+        default_image: r.images?.[r.defaultIndex]?.thumb || null,
+        formatted_time: humanTime(r.cookTime), created_at: new Date().toISOString()
+      })), per_page: 5, total: live.length };
+    case 'GET /recepts/1': { const r = live[0]; if (!r) return { message: 'Recipe not found' };
+      return { id: r.id, title: r.title, description: r.description, cooking_time: r.cookTime,
+        difficulty: r.difficulty, price: +r.price,
+        category: { id: r.categoryId, name: DB.categories.find(c => c.id === r.categoryId)?.title || '' },
+        images: (r.images || []).map((im, i) => ({ id: i + 1, path: im.original, thumbnail: im.thumb, is_default: i === r.defaultIndex })),
+        ingredients: r.ingredients.map(i => { const x = DB.ingredients.find(g => g.id === i.id);
+          return { id: i.id, title: x?.title, pivot: { quantity: i.amount, unit: x?.unit } }; }),
+        steps: (r.steps || []).map((s, i) => ({ id: s.id, title: s.title, description: s.description, image: s.image, order: i + 1 })),
+        formatted_time: humanTime(r.cookTime), created_at: new Date().toISOString() }; }
+    case 'POST /favorites': return { success: true, message: 'Recipe added to favorites' };
+    case 'GET /favorites': return [];
+    case 'POST /purchases': return { purchase_id: 1, status: 'pending',
+      payment_link: 'http://SITE.ru/pay/?order_id=1', expires_at: new Date(Date.now() + 60000).toISOString() };
+    case 'GET /purchases': return [];
+    case 'GET /purchases/1/progress': return { purchase_id: 1, recipe_id: 1, recipe_title: live[0]?.title || '',
+      total_steps: live[0]?.steps?.length || 0, completed_steps: 0, progress_percent: 0, steps: [] };
+    case 'POST /webhook': return { message: 'Success' };
+    default: return { message: 'Not implemented' };
+  }
+}
+
+/* ============ 11. МОДАЛКА + ДЕМО ============ */
+function openModal(html) {
+  $('#modal-content').innerHTML = html;
+  $('#modal').classList.add('open');
+}
+window.closeModal = () => {
+  $('#modal').classList.remove('open');
+  $('#modal-content').innerHTML = '';
+};
+$('#modal-close').onclick = closeModal;
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+
+/* Демо-данные */
+(function seed() {
+  if (DB.categories.length) return;
+  ['Супы', 'Десерты', 'Салаты'].forEach(title => DB.categories.push({ id: nextId('category'), title }));
+  [{ title: 'Морковь', unit: 'кг' }, { title: 'Сахар', unit: 'ст.л.' }, { title: 'Мука', unit: 'кг' }]
+    .forEach(i => DB.ingredients.push({ id: nextId('ingredient'), ...i }));
+  saveDB();
+})();
+</script>
+</body>
+</html>
